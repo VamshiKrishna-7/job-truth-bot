@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface PredictionResult {
   prediction: string;
@@ -68,6 +69,7 @@ export const useJobPrediction = (): UseJobPredictionReturn => {
   const [confidence, setConfidence] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const { user } = useAuth();
 
   const analyzeJob = async (description: string) => {
     setIsLoading(true);
@@ -76,13 +78,12 @@ export const useJobPrediction = (): UseJobPredictionReturn => {
     setConfidence(null);
 
     try {
-      // Try to call the Flask API first
-      // Replace this URL with your actual Flask API endpoint
-      const API_URL = import.meta.env.VITE_FLASK_API_URL || "";
+      // Flask API URL from environment variable
+      const API_URL = import.meta.env.VITE_FLASK_API_URL || "https://fake-job-detection-api-1.onrender.com";
       
       let result: PredictionResult;
       
-      if (API_URL) {
+      try {
         const response = await fetch(`${API_URL}/predict`, {
           method: "POST",
           headers: {
@@ -96,44 +97,43 @@ export const useJobPrediction = (): UseJobPredictionReturn => {
         }
 
         result = await response.json();
-      } else {
-        // Demo mode: simulate prediction
-        await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate API delay
+      } catch (apiError) {
+        // If API fails, use demo mode as fallback
+        console.warn("Flask API unavailable, using demo mode:", apiError);
+        await new Promise(resolve => setTimeout(resolve, 1000));
         result = simulatePrediction(description);
       }
 
       setPrediction(result.prediction);
       setConfidence(result.confidence);
 
-      // Store prediction in database
+      // Store prediction in database with user_id if logged in
+      const insertData: {
+        job_description: string;
+        prediction: string;
+        confidence: number;
+        user_id?: string;
+      } = {
+        job_description: description,
+        prediction: result.prediction,
+        confidence: result.confidence,
+      };
+
+      if (user) {
+        insertData.user_id = user.id;
+      }
+
       const { error: dbError } = await supabase
         .from("job_predictions")
-        .insert({
-          job_description: description,
-          prediction: result.prediction,
-          confidence: result.confidence,
-        });
+        .insert(insertData);
 
       if (dbError) {
         console.error("Failed to store prediction:", dbError);
       }
 
     } catch (err) {
-      // If API fails, use demo mode
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      const result = simulatePrediction(description);
-      
-      setPrediction(result.prediction);
-      setConfidence(result.confidence);
-
-      // Still try to store in database
-      await supabase
-        .from("job_predictions")
-        .insert({
-          job_description: description,
-          prediction: result.prediction,
-          confidence: result.confidence,
-        });
+      setError("An error occurred while analyzing the job posting. Please try again.");
+      console.error("Prediction error:", err);
     } finally {
       setIsLoading(false);
     }

@@ -21,6 +21,7 @@ export type Database = {
           id: string
           job_description: string
           prediction: string
+          user_id: string | null
         }
         Insert: {
           confidence: number
@@ -28,6 +29,7 @@ export type Database = {
           id?: string
           job_description: string
           prediction: string
+          user_id?: string | null
         }
         Update: {
           confidence?: number
@@ -35,6 +37,7 @@ export type Database = {
           id?: string
           job_description?: string
           prediction?: string
+          user_id?: string | null
         }
         Relationships: []
       }
