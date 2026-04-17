@@ -120,15 +120,19 @@ export const useJobPrediction = (): UseJobPredictionReturn => {
       const API_URL = import.meta.env.VITE_FLASK_API_URL || "https://fake-job-detection-api-1.onrender.com";
       
       let result: PredictionResult;
-      
+
       try {
+        // Abort the API call after 6s to avoid Render cold-start delays
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+
         const response = await fetch(`${API_URL}/predict`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ job_description: description }),
+          signal: controller.signal,
         });
+        clearTimeout(timeoutId);
 
         if (!response.ok) {
           throw new Error("API request failed");
@@ -136,9 +140,8 @@ export const useJobPrediction = (): UseJobPredictionReturn => {
 
         result = await response.json();
       } catch (apiError) {
-        // If API fails, use demo mode as fallback
-        console.warn("Flask API unavailable, using demo mode:", apiError);
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        // Instant local fallback — no artificial delay
+        console.warn("Flask API unavailable or slow, using local model:", apiError);
         result = simulatePrediction(description);
       }
 
