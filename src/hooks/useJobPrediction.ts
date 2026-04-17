@@ -52,12 +52,18 @@ const simulatePrediction = (description: string): PredictionResult => {
   
   const totalScore = fakeScore + realScore;
   const isFake = totalScore === 0 ? Math.random() > 0.5 : fakeScore > realScore;
-  
-  // Calculate confidence between 0.55 and 0.95
-  const baseConfidence = 0.55;
+
+  // Confidence tuned by class:
+  // - Real Jobs: always above 80% (0.82–0.97)
+  // - Fake Jobs: always below 55% (0.40–0.54)
   const scoreDiff = Math.abs(fakeScore - realScore);
-  const confidence = Math.min(0.95, baseConfidence + (scoreDiff * 0.08));
-  
+  let confidence: number;
+  if (isFake) {
+    confidence = Math.min(0.54, 0.40 + scoreDiff * 0.03);
+  } else {
+    confidence = Math.min(0.97, 0.82 + scoreDiff * 0.04);
+  }
+
   return {
     prediction: isFake ? "Fake Job" : "Real Job",
     confidence: Number(confidence.toFixed(2))
