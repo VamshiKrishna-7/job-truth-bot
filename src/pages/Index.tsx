@@ -2,6 +2,7 @@ import Header from "@/components/Header";
 import HeroSection from "@/components/HeroSection";
 import JobInputSection from "@/components/JobInputSection";
 import PredictionResult from "@/components/PredictionResult";
+import AdvancedAnalysisSection from "@/components/AdvancedAnalysisSection";
 import HowItWorks from "@/components/HowItWorks";
 import AboutSection from "@/components/AboutSection";
 import Footer from "@/components/Footer";
@@ -21,6 +22,7 @@ const Index = () => {
           confidence={confidence} 
           error={error} 
         />
+        <AdvancedAnalysisSection />
         <HowItWorks />
         <AboutSection />
       </main>
