@@ -102,6 +102,10 @@ const AdvancedAnalysisSection = () => {
       setValidationError("Please enter a job description.");
       return;
     }
+    if (jobDescription.length > 10000) {
+      setValidationError("Job description is too long (max 10,000 characters).");
+      return;
+    }
     setValidationError("");
     setIsLoading(true);
     reset();

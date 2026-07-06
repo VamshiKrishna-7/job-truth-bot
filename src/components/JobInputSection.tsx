@@ -19,6 +19,10 @@ const JobInputSection = ({ onSubmit, isLoading }: JobInputSectionProps) => {
       setError("Please enter a job description to analyze.");
       return;
     }
+    if (jobDescription.length > 10000) {
+      setError("Job description is too long (max 10,000 characters).");
+      return;
+    }
     setError("");
     onSubmit(jobDescription);
   };
