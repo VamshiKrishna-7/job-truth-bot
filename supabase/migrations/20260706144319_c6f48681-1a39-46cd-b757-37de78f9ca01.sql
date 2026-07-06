@@ -1,0 +1,2 @@
+ALTER TABLE public.job_predictions ADD CONSTRAINT job_description_max_len CHECK (char_length(job_description) <= 10000);
+DROP POLICY IF EXISTS "Anyone can view anonymous predictions" ON public.job_predictions;
